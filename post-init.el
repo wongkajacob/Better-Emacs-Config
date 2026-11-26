@@ -1,11 +1,12 @@
+(setq debug-on-error t)
 (load-file "~/.emacs.d/local.el")
 (set-frame-font "personal iosevka 14" t)
 (with-eval-after-load 'eglot
   (fset #'eglot--snippet-expansion-fn #'ignore))
-(setq-default display-line-numbers-type 'absolute)
-(dolist (hook '(prog-mode-hook text-mode-hook conf-mode-hook))
-  (add-hook hook #'display-line-numbers-mode))
-(add-hook 'after-init-hook #'show-paren-mode)
+;; (setq-default display-line-numbers-type 'absolute)
+;; (dolist (hook '(prog-mode-hook text-mode-hook conf-mode-hook))
+;;   (add-hook hook #'display-line-numbers-mode))
+(add-hook 'elpaca-after-init-hook #'show-paren-mode)
 (setq make-backup-files t)
 (setq vc-make-backup-files t)
 (setq kept-old-versions 10)
@@ -15,25 +16,47 @@
 ;; (eldoc-add-command 'c-electric-paren)
 (advice-add #'magit-version :override #'ignore)
 (setq scroll-conservatively 0)
+(setq c-ts-indent-offset 4)
+(setq go-ts-indent-offset 4)
 (add-to-list 'default-frame-alist '(fullscreen . maximized))
 (setq select-enable-clipboard t)
 (setq select-enable-primary t)
 (setq save-interprogram-paste-before-kill t)
-;; (setq meow-use-clipboard t)
-;; (setq meow-keypad-describe-delay 10)
 ;; (global-whitespace-mode 1)
-(setq eglot-ignored-server-capabilities '(:codeActionProvider :inlayHintProvider :documentHighlightProvider :colorProvider :hoverProdiver :codeLensProvider :semanticTokensProvider))
+(setq eglot-ignored-server-capabilities
+   '(:documentHighlightProvider :documentSymbolProvider :workspaceSymbolProvider
+                                :codeActionProvider :codeLensProvider
+                                :documentFormattingProvider
+                                :documentRangeFormattingProvider
+                                :documentOnTypeFormattingProvider
+                                :documentLinkProvider :colorProvider
+                                :foldingRangeProvider :executeCommandProvider
+                                :inlayHintProvider :semanticTokensProvider
+                                :typeHierarchyProvider :callHierarchyProvider
+                                :diagnosticProvider))
 (setq menu-bar-mode nil)
-(global-visual-line-mode t)
+;; (global-visual-line-mode t)
 (menu-bar-mode -1)
 (setq scroll-preserve-screen-position nil)
+(setq org-preview-latex-default-process 'dvisvgm)
 
-(straight-use-package '(project :type built-in))
-(straight-use-package '(xref :type built-in))
+;; (straight-use-package '(project :type built-in))
+;; (straight-use-package '(xref :type built-in))
 
 (setq c-default-style "stroustrup")
-(add-to-list 'auto-mode-alist '("\\.h\\'" . c++-mode))
+(add-to-list 'auto-mode-alist '("\\.h\\'" . c++-ts-mode))
+(add-hook 'c-ts-mode-hook
+          (lambda ()
+            (setq c-ts-mode-indent-offset 4)))
 
+(setq image-use-external-converter t)
+(setq imagemagick-enabled-types t)
+
+(require 'ffap)
+;; (ffap-bindings)
+(add-to-list 'ffap-c-path "/opt/homebrew/include/")
+(add-to-list 'ffap-c++-path "/opt/homebrew/include/")
+(keymap-global-set "C-x o" 'ffap)
 
 (defun to-projects () "Go to projects folder" (interactive) (find-file "~/projects/"))
 
@@ -41,18 +64,19 @@
   :ensure t)
 
 (add-hook 'prog-mode-hook (lambda () (interactive) (hs-minor-mode) (diminish 'hs-minor-mode "")))
-(add-hook 'after-init-hook (lambda () (interactive) (diminish 'whitespace-mode "")))
-(add-hook 'after-init-hook (lambda () (interactive) (diminish 'visual-line-mode "")))
+(add-hook 'elpaca-after-init-hook (lambda () (interactive) (diminish 'whitespace-mode "")))
+;; (add-hook 'elpaca-after-init-hook (lambda () (interactive) (diminish 'visual-line-mode "")))
 (add-hook 'prog-mode-hook (lambda () (interactive) (diminish 'eldoc-mode "")))
 (add-hook 'prog-mode-hook (lambda () (interactive) (diminish 'abbrev-mode "")))
+(add-hook 'org-mode-hook (lambda () (interactive) (visual-line-mode 1) (diminish 'visual-line-mode "")))
 
 (use-package ef-themes
   :ensure t)
 
-(add-hook 'after-init-hook
+(add-hook 'elpaca-after-init-hook
           (lambda ()
             (mapc (lambda (face)
-                    (set-face-attribute face nil :weight 'normal :underline nil :slant 'normal))
+                    (set-face-attribute face nil :underline nil :slant 'normal))
                   (face-list))))
 
 (use-package doric-themes
@@ -60,11 +84,20 @@
   :config
   (set-face-attribute 'default nil :family "personal iosevka" :height 140)
   (set-face-attribute 'variable-pitch nil :family "personal iosevka" :height 1.0)
-  (set-face-attribute 'fixed-pitch nil :family "personal iosevka" :height 1.0))
+  (set-face-attribute 'fixed-pitch nil :family "personal iosevka" :height 1.0)
+  (let ((inhibit-redisplay t))
+    (mapc #'disable-theme custom-enabled-themes)
+    (load-theme 'doric-plum t)))
 
-(let ((inhibit-redisplay t))
-  (mapc #'disable-theme custom-enabled-themes)
-  (load-theme 'doric-plum t))
+(use-package projectile
+  :ensure t
+  :diminish projectile-mode
+  :bind-keymap ("C-c p" . projectile-command-map)
+  :init
+  (setq projectile-completion-system 'default)
+  :config
+  (projectile-mode t)
+  (setq projectile-switch-project-action #'projectile-dired))
 
 (use-package doom-themes
   :ensure t
@@ -149,7 +182,7 @@
   :ensure nil
   :commands (auto-revert-mode global-auto-revert-mode)
   :hook
-  (after-init . global-auto-revert-mode)
+  (elpaca-after-init . global-auto-revert-mode)
   :init
   (setq auto-revert-verbose nil)
   (setq auto-revert-interval 3)
@@ -164,7 +197,7 @@
   :ensure nil
   :commands (recentf-mode recentf-cleanup)
   :hook
-  (after-init . recentf-mode)
+  (elpaca-after-init . recentf-mode)
 
   :init
   (setq recentf-auto-cleanup (if (daemonp) 300 'never))
@@ -191,7 +224,7 @@
   :ensure nil
   :commands (savehist-mode savehist-save)
   :hook
-  (after-init . savehist-mode)
+  (elpaca-after-init . savehist-mode)
   :init
   (setq history-length 300)
   (setq savehist-autosave-interval 600))
@@ -203,7 +236,7 @@
   :ensure nil
   :commands (save-place-mode save-place-local-mode)
   :hook
-  (after-init . save-place-mode)
+  (elpaca-after-init . save-place-mode)
   :init
   (setq save-place-limit 400))
 
@@ -224,8 +257,8 @@
 ;;   ;; right now dont need to do ^ bc have own custom repo with that change
   ;; :ensure t)
 ;;   :config
-;;   (add-hook 'after-init-hook 'company-tng-mode)
-;;   (add-hook 'after-init-hook 'global-company-mode)
+;;   (add-hook 'elpaca-after-init-hook 'company-tng-mode)
+;;   (add-hook 'elpaca-after-init-hook 'global-company-mode)
 ;;   (setq completion-ignore-case t)
 ;;   (setq company-minimum-prefix-length 2)
 ;;   (setq company-idle-delay nil)
@@ -255,18 +288,27 @@
   (tab-always-indent 'complete)
   (enable-recursive-minibuffers t)
   (context-menu-mode t)
+  (dabbrev-case-replace nil)
+  ;; (dabbrev-select-buffers-function #'projectile-project-buffers)
   (completion-ignore-case t)
   (corfu-auto nil)
-  (corfu-auto-delay nil)
-  (corfu-cycle t)
+  (corfu-auto-delay 0)
+  ;; (corfu-cycle t)
   (corfu-preselect 'prompt)
   :bind
   (:map corfu-map
-        ("C-SPC" . corfu-info-documentation)
+        ;; ("C-SPC" . corfu-info-documentation)
         ("TAB" . corfu-next)
         ([tab] . corfu-next)
         ("S-TAB" . corfu-previous)
-        ([backtab] . corfu-previous))
+        ([backtab] . corfu-previous)
+        ([remap next-line] . nil)
+        ([remap previous-line] . nil)
+        ([remap scroll-up-command] . nil)
+        ([remap scroll-down-command] . nil)
+        ("C-<return>" . corfu-insert)
+        ([remap move-end-of-line] . nil)
+        )
   :config
   (keymap-set corfu-map "RET" `(menu-item "" nil :filer
                                           ,(lambda (&optional _)
@@ -281,7 +323,7 @@
   ;; Bind prefix keymap providing all Cape commands under a mnemonic key.
   ;; Press C-c p ? to for help.
   :commands (cape-dabbrev cape-file cape-elisp-block )
-  :bind ("C-c p" . cape-prefix-map) ;; Alternative key: M-<tab>, M-p, M-+
+  ;; :bind ("C-c p" . cape-prefix-map) ;; Alternative key: M-<tab>, M-p, M-+
   ;; Alternatively bind Cape commands individually.
   ;; :bind (("C-c p d" . cape-dabbrev)
   ;;        ("C-c p h" . cape-history)
@@ -295,11 +337,12 @@
   ;; first function returning a result wins.  Note that the list of buffer-local
   ;; completion functions takes precedence over the global list.
   ;; (add-hook 'completion-at-point-functions (cape-capf-super #'cape-dabbrev #'cape-history #'cape-elisp-block #'cape-history #'cape-dict))
-  (add-hook 'completion-at-point-functions #'cape-dabbrev)
+  (add-hook 'completion-at-point-functions (cape-capf-super #'cape-dabbrev #'cape-elisp-block #'cape-history #'yasnippet-capf))
+  ;; (add-hook 'completion-at-point-functions #'cape-dabbrev)
   (add-hook 'completion-at-point-functions #'cape-file)
   ;; (add-hook 'completion-at-point-functions #'cape-history)
   ;; (add-hook 'completion-at-point-functions #'cape-dict)
-  (add-hook 'completion-at-point-functions #'cape-elisp-block)
+  ;; (add-hook 'completion-at-point-functions #'cape-elisp-block)
   )
 
 (use-package vertico
@@ -319,7 +362,7 @@
 (use-package marginalia
   :ensure t
   :hook
-  (after-init . marginalia-mode))
+  (elpaca-after-init . marginalia-mode))
 
 (use-package embark
   :ensure t
@@ -356,58 +399,58 @@
 
 (use-package consult
   :ensure t
-  ;; :bind (;; C-c bindings in `mode-specific-map'
-  ;;        ("C-c M-x" . consult-mode-command)
-  ;;        ("C-c h" . consult-history)
-  ;;        ("C-c k" . consult-kmacro)
-  ;;        ("C-c m" . consult-man)
-  ;;        ("C-c i" . consult-info)
-  ;;        ([remap Info-search] . consult-info)
-  ;;        ;; C-x bindings in `ctl-x-map'
-  ;;        ("C-x M-:" . consult-complex-command)
-  ;;        ("C-x b" . consult-buffer)
-  ;;        ("C-x 4 b" . consult-buffer-other-window)
-  ;;        ("C-x 5 b" . consult-buffer-other-frame)
-  ;;        ("C-x t b" . consult-buffer-other-tab)
-  ;;        ("C-x r b" . consult-bookmark)
-  ;;        ("C-x p b" . consult-project-buffer)
-  ;;        ;; Custom M-# bindings for fast register access
-  ;;        ("M-#" . consult-register-load)
-  ;;        ("M-'" . consult-register-store)
-  ;;        ("C-M-#" . consult-register)
-  ;;        ;; Other custom bindings
-  ;;        ("M-y" . consult-yank-pop)
-  ;;        ;; M-g bindings in `goto-map'
-  ;;        ("M-g e" . consult-compile-error)
-  ;;        ("M-g f" . consult-flymake)
-  ;;        ("M-g g" . consult-goto-line)
-  ;;        ("M-g M-g" . consult-goto-line)
-  ;;        ("M-g o" . consult-outline)
-  ;;        ("M-g m" . consult-mark)
-  ;;        ("M-g k" . consult-global-mark)
-  ;;        ("M-g i" . consult-imenu)
-  ;;        ("M-g I" . consult-imenu-multi)
-  ;;        ;; M-s bindings in `search-map'
-  ;;        ("M-s d" . consult-find)
-  ;;        ("M-s c" . consult-locate)
-  ;;        ("M-s g" . consult-grep)
-  ;;        ("M-s G" . consult-git-grep)
-  ;;        ("M-s r" . consult-ripgrep)
-  ;;        ("M-s l" . consult-line)
-  ;;        ("M-s L" . consult-line-multi)
-  ;;        ("M-s k" . consult-keep-lines)
-  ;;        ("M-s u" . consult-focus-lines)
-  ;;        ;; Isearch integration
-  ;;        ("M-s e" . consult-isearch-history)
-  ;;        :map isearch-mode-map
-  ;;        ("M-e" . consult-isearch-history)
-  ;;        ("M-s e" . consult-isearch-history)
-  ;;        ("M-s l" . consult-line)
-  ;;        ("M-s L" . consult-line-multi)
-  ;;        ;; Minibuffer history
-  ;;        :map minibuffer-local-map
-  ;;        ("M-s" . consult-history)
-  ;;        ("M-r" . consult-history))
+  :bind (;; C-c bindings in `mode-specific-map'
+         ("C-c M-x" . consult-mode-command)
+         ("C-c h" . consult-history)
+         ("C-c k" . consult-kmacro)
+         ("C-c m" . consult-man)
+         ("C-c i" . consult-info)
+         ([remap Info-search] . consult-info)
+         ;; C-x bindings in `ctl-x-map'
+         ("C-x M-:" . consult-complex-command)
+         ("C-x b" . consult-buffer)
+         ("C-x 4 b" . consult-buffer-other-window)
+         ("C-x 5 b" . consult-buffer-other-frame)
+         ("C-x t b" . consult-buffer-other-tab)
+         ("C-x r b" . consult-bookmark)
+         ("C-x p b" . consult-project-buffer)
+         ;; Custom M-# bindings for fast register access
+         ("M-#" . consult-register-load)
+         ("M-'" . consult-register-store)
+         ("C-M-#" . consult-register)
+         ;; Other custom bindings
+         ("M-y" . consult-yank-pop)
+         ;; M-g bindings in `goto-map'
+         ("M-g e" . consult-compile-error)
+         ("M-g f" . consult-flymake)
+         ("M-g g" . consult-goto-line)
+         ("M-g M-g" . consult-goto-line)
+         ("M-g o" . consult-outline)
+         ("M-g m" . consult-mark)
+         ("M-g k" . consult-global-mark)
+         ("M-g i" . consult-imenu)
+         ("M-g I" . consult-imenu-multi)
+         ;; M-s bindings in `search-map'
+         ("M-s d" . consult-find)
+         ("M-s c" . consult-locate)
+         ("M-s g" . consult-grep)
+         ("M-s G" . consult-git-grep)
+         ("M-s r" . consult-ripgrep)
+         ("M-s l" . consult-line)
+         ("M-s L" . consult-line-multi)
+         ("M-s k" . consult-keep-lines)
+         ("M-s u" . consult-focus-lines)
+         ;; Isearch integration
+         ("M-s e" . consult-isearch-history)
+         :map isearch-mode-map
+         ("M-e" . consult-isearch-history)
+         ("M-s e" . consult-isearch-history)
+         ("M-s l" . consult-line)
+         ("M-s L" . consult-line-multi)
+         ;; Minibuffer history
+         :map minibuffer-local-map
+         ("M-s" . consult-history)
+         ("M-r" . consult-history))
 
   ;; Enable automatic preview at point in the *Completions* buffer.
   :hook (completion-list-mode . consult-preview-at-point-mode)
@@ -431,9 +474,9 @@
   ;;
   ;; However, the author of minimal-emacs.d uses these parameters to achieve
   ;; immediate feedback from Consult.
-  ;; (setq consult-async-input-debounce 0.02
-  ;;       consult-async-input-throttle 0.05
-  ;;       consult-async-refresh-delay 0.02)
+  (setq consult-async-input-debounce 0.02
+        consult-async-input-throttle 0.05
+        consult-async-refresh-delay 0.02)
 
   :config
   (consult-customize
@@ -494,11 +537,12 @@
 
 (use-package yasnippet
   :ensure t
+  :diminish yas-minor-mode
   :commands (yas-minor-mode
              yas-global-mode)
 
   :hook
-  (after-init . yas-global-mode)
+  (elpaca-after-init . yas-global-mode)
 
   :custom
   (yas-also-auto-indent-first-line t)  ; Indent first line of snippet
@@ -538,16 +582,16 @@
   (stripspace-restore-column t)
   :diminish stripspace-local-mode)
 
-(use-package diff-hl
-  :ensure t
-  :commands (diff-hl-mode
-             global-diff-hl-mode)
-  :hook (prog-mode . diff-hl-mode)
-  :init
-  (diff-hl-flydiff-mode t)
-  (setq diff-hl-flydiff-delay 0.4)  ; Faster
-  (setq diff-hl-show-staged-changes nil)  ; Realtime feedback
-  (setq diff-hl-update-async t))  ; Do not block Emacs
+;; (use-package diff-hl
+;;   :ensure t
+;;   :commands (diff-hl-mode
+;;              global-diff-hl-mode)
+;;   :hook (prog-mode . diff-hl-mode)
+;;   :init
+;;   (diff-hl-flydiff-mode t)
+;;   (setq diff-hl-flydiff-delay 0.4)  ; Faster
+;;   (setq diff-hl-show-staged-changes nil)  ; Realtime feedback
+;;   (setq diff-hl-update-async t))  ; Do not block Emacs
 
 (use-package org
   :commands (org-mode org-version)
@@ -558,14 +602,104 @@
   (org-startup-indented t)
   (org-adapt-indentation nil)
   (org-edit-src-content-indentation 0)
+  (org-log-done 'time)
+  (org-hide-emphasis-markers t)
+  (org-return-follows-link t)
   ;; (org-fontify-done-headline t)
   ;; (org-fontify-todo-headline t)
   ;; (org-fontify-whole-heading-line t)
   ;; (org-fontify-quote-and-verse-blocks t)
-  (org-startup-truncated t))
+  (org-startup-truncated t)
+  :config
 
-(setq org-directory "~/org/")
-(defun org-home () "Go to org home directory" (interactive) (find-file "~/org/main.org"))
+  (setq org-directory "~/org/")
+  (defun org-home () "Go to org home directory" (interactive) (find-file "~/org/main.org"))
+  (setq org-agenda-files '("~/org"))
+  (global-set-key (kbd "C-c c a") 'org-capture)
+  (global-set-key (kbd "C-c a g") 'org-agenda)
+  (global-set-key (kbd "C-c l i") 'org-store-link)
+  (defvar my/org-inbox-file  (expand-file-name "inbox.org"  org-directory))
+  (defvar my/org-todo-file   (expand-file-name "todo.org"   org-directory))
+  (defvar my/org-work-file   (expand-file-name "work.org"   org-directory))
+  (defvar my/org-notes-file  (expand-file-name "notes.org"  org-directory))
+  (defvar my/org-cbrgel-file (expand-file-name "cbrgel.org" org-directory))
+
+  (setq org-todo-keywords
+        '((sequence "TODO(t)" "NEXT(n)" "WAITING(w@/!)" "|" "DONE(d!)" "CANCELLED(c@)")))
+  (when (fboundp 'doric-themes-with-colors)
+    (doric-themes-with-colors
+      (setq org-todo-keyword-faces
+            `(("TODO"      . (:foreground ,fg-red            :weight bold))
+              ("NEXT"      . (:foreground ,fg-accent          :weight bold))
+              ("WAITING"   . (:foreground ,fg-yellow          :weight bold))
+              ("DONE"      . (:foreground ,fg-green           :weight bold))
+              ("CANCELLED" . (:foreground ,fg-shadow-subtle   :weight bold))))))
+  (setq org-log-into-drawer t)
+  (setq org-deadline-warning-days 7)
+  (setq org-agenda-skip-deadline-prewarning-if-scheduled t)
+  (setq org-agenda-time-grid
+        '((daily today require-timed)
+          (800 1000 1200 1400 1600 1800 2000)
+          "......" "----------------"))
+  (setq org-agenda-start-with-log-mode t)
+  (setq org-capture-templates
+        `(("g" "General Capture" entry
+           (file+headline my/org-inbox-file "Inbox")
+           "* %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i"
+           :empty-lines 1)
+
+          ("p" "Cbrgel pncgher" entry
+           (file+headline my/org-cbrgel-file "Cbrgel")
+           "* %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i"
+           :empty-lines 1)
+
+          ("t" "TODO (no date)" entry
+           (file+headline my/org-todo-file "Todos")
+           "* TODO %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i"
+           :empty-lines 1)
+
+          ("d" "TODO with deadline" entry
+           (file+headline my/org-todo-file "Todos")
+           "* TODO %?\nDEADLINE: %^{Deadline}t\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i"
+           :empty-lines 1)
+
+          ("s" "TODO scheduled" entry
+           (file+headline my/org-todo-file "Todos")
+           "* TODO %?\nSCHEDULED: %^{Scheduled}t\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i"
+           :empty-lines 1)
+
+          ("b" "TODO scheduled + deadline" entry
+           (file+headline my/org-todo-file "Todos")
+           "* TODO %?\nSCHEDULED: %^{Start}t DEADLINE: %^{Due}t\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i"
+           :empty-lines 1)
+
+          ("T" "TODO with timestamp/appointment" entry
+           (file+headline my/org-todo-file "Todos")
+           "* TODO %?\n%^T\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i"
+           :empty-lines 1)
+
+          ("m" "Meeting" entry
+           (file+headline my/org-work-file "Meetings")
+           "* MEETING with %^{Who} :meeting:\n%^T\n:PROPERTIES:\n:CREATED: %U\n:END:\n%?"
+           :empty-lines 1)
+
+          ("n" "Quick note" entry
+           (file+headline my/org-notes-file "Notes")
+           "* %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%i"
+           :empty-lines 1)
+
+          ("j" "Journal entry" entry
+           (file+olp+datetree ,(expand-file-name "journal.org" org-directory))
+           "* %U %?\n%i"
+           :empty-lines 1)))
+
+  (setq org-refile-targets
+        '((org-agenda-files :maxlevel . 3)))
+  (setq org-refile-use-outline-path 'file)
+  (setq org-outline-path-complete-in-steps nil)
+  (setq org-agenda-tags-column 'auto)
+  (setq org-tags-column -80))
+
 
 (use-package org-appear
   :ensure t
@@ -578,15 +712,16 @@
              eglot-rename
              eglot-format-buffer)
   :config
-  (add-to-list 'eglot-stay-out-of 'flymake))
-
+  (add-to-list 'eglot-stay-out-of 'flymake)
+  (setq mode-line-misc-info
+      (assq-delete-all 'eglot--managed-mode mode-line-misc-info)))
 
 ;; (use-package elec-pair
 ;;   :ensure nil
 ;;   :commands (electric-pair-mode
 ;;              electric-pair-local-mode
 ;;              electric-pair-delete-pair)
-;;   :hook (after-init . electric-pair-mode))
+;;   :hook (elpaca-after-init . electric-pair-mode))
 
 (use-package prescient
   :ensure t
@@ -649,127 +784,6 @@
   :config
   (vertico-prescient-mode 1))
 
-;; (use-package meow
-;;   :ensure t
-;;   :init
-;;   (defun meow-setup ()
-;;     ;; (setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
-;;     (meow-motion-overwrite-define-key
-;;      '("j" . meow-next)
-;;      '("k" . meow-prev)
-;;      '("<escape>" . ignore))
-;;     (meow-leader-define-key
-;;      ;; Use SPC (0-9) for digit arguments.
-;;      '("1" . meow-digit-argument)
-;;      '("2" . meow-digit-argument)
-;;      '("3" . meow-digit-argument)
-;;      '("4" . meow-digit-argument)
-;;      '("5" . meow-digit-argument)
-;;      '("6" . meow-digit-argument)
-;;      '("7" . meow-digit-argument)
-;;      '("8" . meow-digit-argument)
-;;      '("9" . meow-digit-argument)
-;;      '("0" . meow-digit-argument)
-;;      '("/" . meow-keypad-describe-key)
-;;      '("?" . meow-cheatsheet))
-;;     (meow-normal-define-key
-;;      '("0" . meow-expand-0)
-;;      '("9" . meow-expand-9)
-;;      '("8" . meow-expand-8)
-;;      '("7" . meow-expand-7)
-;;      '("6" . meow-expand-6)
-;;      '("5" . meow-expand-5)
-;;      '("4" . meow-expand-4)
-;;      '("3" . meow-expand-3)
-;;      '("2" . meow-expand-2)
-;;      '("1" . meow-expand-1)
-;;      '("-" . negative-argument)
-;;      '(";" . meow-reverse)
-;;      '("," . meow-inner-of-thing)
-;;      '("." . meow-bounds-of-thing)
-;;      '("[" . meow-beginning-of-thing)
-;;      '("]" . meow-end-of-thing)
-;;      '("a" . meow-append)
-;;      '("A" . meow-open-below)
-;;      '("b" . meow-back-word)
-;;      '("B" . meow-back-symbol)
-;;      '("c" . meow-change)
-;;      '("d" . meow-delete)
-;;      '("D" . meow-backward-delete)
-;;      '("e" . meow-next-word)
-;;      '("E" . meow-next-symbol)
-;;      '("f" . meow-find)
-;;      '("g" . meow-cancel-selection)
-;;      '("G" . meow-grab)
-;;      '("h" . meow-left)
-;;      '("H" . meow-left-expand)
-;;      '("i" . meow-insert)
-;;      '("I" . meow-open-above)
-;;      '("j" . meow-next)
-;;      '("J" . meow-next-expand)
-;;      '("k" . meow-prev)
-;;      '("K" . meow-prev-expand)
-;;      '("l" . meow-right)
-;;      '("L" . meow-right-expand)
-;;      '("m" . meow-join)
-;;      '("n" . meow-search)
-;;      '("o" . meow-block)
-;;      '("O" . meow-to-block)
-;;      '("p" . meow-yank)
-;;      '("q" . meow-quit)
-;;      '("Q" . meow-goto-line)
-;;      '("r" . meow-replace)
-;;      '("R" . meow-swap-grab)
-;;      '("s" . meow-kill)
-;;      '("t" . meow-till)
-;;      '("u" . meow-undo)
-;;      '("U" . meow-undo-in-selection)
-;;      '("v" . meow-visit)
-;;      '("w" . meow-mark-word)
-;;      '("W" . meow-mark-symbol)
-;;      '("x" . meow-line)
-;;      '("X" . meow-goto-line)
-;;      '("y" . meow-save)
-;;      '("Y" . meow-sync-grab)
-;;      '("z" . meow-pop-selection)
-;;      '("'" . repeat)
-;;      '("<escape>" . ignore)
-;;      '(":" . execute-extended-command)
-;;      '("%" . query-replace-regexp)
-;;      '("/" . isearch-forward)))
-;;   :config
-;;   (setq meow-cursor-type-insert 'box
-;;         meow-cursor-type-beacon 'box)
-;;   (meow-setup)
-;;   (meow-global-mode 1))
-;;
-;; (setq meow-two-char-escape-sequence "jk")
-;; (setq meow-two-char-escape-delay 0.5)
-;;
-;; (defun meow--two-char-exit-insert-state (s)
-;;   (when (meow-insert-mode-p)
-;;     (let ((modified (buffer-modified-p)))
-;;       (insert (elt s 0))
-;;       (let* ((second-char (elt s 1))
-;;              (event
-;;               (if defining-kbd-macro
-;;                   (read-event nil nil)
-;;                 (read-event nil nil meow-two-char-escape-delay))))
-;;         (when event
-;;           (if (and (characterp event) (= event second-char))
-;;               (progn
-;;                 (backward-delete-char 1)
-;;                 (set-buffer-modified-p modified)
-;;                 (meow--execute-kbd-macro "<escape>"))
-;;             (push event unread-command-events)))))))
-;;
-;; (defun meow-two-char-exit-insert-state ()
-;;   (interactive)
-;;   (meow--two-char-exit-insert-state meow-two-char-escape-sequence))
-;;
-;; (define-key meow-insert-state-keymap (substring meow-two-char-escape-sequence 0 1)
-;;             #'meow-two-char-exit-insert-state)
-
 (use-package elfeed
   :ensure t)
 
@@ -819,8 +833,7 @@
 (setq eglot-booster-io-only t)
 
 (use-package odin-mode
-  :straight (odin-mode :type git :host nil :repo "https://github.com/mattt-b/odin-mode")
-  :ensure t)
+  :ensure (:type git :host nil :repo "https://github.com/mattt-b/odin-mode"))
 
 (use-package markdown-mode
   :ensure t)
@@ -828,11 +841,9 @@
 (use-package avy
   :ensure t
   :bind
-  ("C-c a :" . avy-goto-char)
-  ("C-c a '" . avy-goto-char-2)
-  ("C-c a w" . avy-goto-word-1)
-  ("C-c a l" . avy-goto-line)
-  :ensure t)
+  ("C-c a c" . avy-goto-char)
+  ("C-c a w" . avy-goto-char-2)
+  ("C-c a l" . avy-goto-line))
 
 (use-package go-mode
   :ensure t)
@@ -847,71 +858,119 @@
 
 (use-package hydra
   :ensure t
+  :demand t
+  :config
+  (defhydra hydra-dape (:color pink :foreign-keys run)
+            "Dape"
+            ("q" dape-quit "Quit" :column "Exit" :color blue)
+            ("d" dape "Start" :column "Dape")
+            ("n" dape-next "Next")
+            ("p" dape-previous "Previous")
+            ("b" dape-breakpoint-toggle "Breakpoint at line")
+            ("s" dape-step-in "Step in")
+            ("o" dape-step-out "Step out")
+            ("r" dape-restart "Restart")
+            ("w" dape-watch-dwim "Watch variable"))
+
+  (defhydra hydra-kirigami (:color pink :foreign-keys run)
+            "Kirigami"
+            ("q" nil "Exit" :column "Quit" :color blue)
+            ("a" kirigami-toggle-fold "Toggle fold" :column "Kirigami")
+            ("r" kirigami-open-folds "Open all folds")
+            ("m" kirigami-close-folds "Close all folds"))
+
+  ;; (defhydra hydra-avy (:color blue)
+  ;;   "Avy"
+  ;;   ("q" nil "Exit" :column "Quit" :color blue)
+  ;;   ("w" avy-goto-word-1 "Go to word" :column "Avy")
+  ;;   ("l" avy-goto-line "Go to line")
+  ;;   ("c" avy-goto-char "Go to char"))
+
+  ;; (defhydra hydra-consult (:color blue)
+  ;;   "Consult"
+  ;;   ("q" nil "Exit" :column "Quit")
+  ;;   ("g" consult-ripgrep "Ripgrep" :column "Consult")
+  ;;   ("f" consult-find "Find files")
+  ;;   ("b" consult-buffer "Buffers")
+  ;;   ("l" consult-focus-lines "Lines")
+  ;;   ("d" consult-imenu "Definitions")
+  ;;   ("o" consult-outline "Outline"))
+
+  ;; (defhydra hydra-surround (:color blue)
+  ;;   "Surround"
+  ;;   ("q" nil "Exit" :column "Quit")
+  ;;   ("i" surround-insert "Insert pair" :column "Surround")
+  ;;   ("y" surround-kill "Kill in pair")
+  ;;   ("c" surround-change "Change pair")
+  ;;   ("d" surround-delete "Delete pair"))
   :bind (("C-c d" . hydra-dape/body)
-         ("C-c z" . hydra-kirigami/body)
-         ("C-c a" . hydra-avy/body)
-         ("C-c f" . hydra-consult/body)
-         ("C-c s" . hydra-surround/body)))
+         ("C-c z" . hydra-kirigami/body)))
+         ;; ("C-c a" . hydra-avy/body)
+         ;; ("C-c f" . hydra-consult/body)
+         ;; ("C-c s" . hydra-surround/body)))
 
-(defhydra hydra-dape (:color pink :foreign-keys run)
-  "Dape"
-  ("q" dape-quit "Quit" :column "Exit" :color blue)
-  ("d" dape "Start" :column "Dape")
-  ("n" dape-next "Next")
-  ("p" dape-previous "Previous")
-  ("b" dape-breakpoint-toggle "Breakpoint at line")
-  ("s" dape-step-in "Step in")
-  ("o" dape-step-out "Step out")
-  ("r" dape-restart "Restart")
-  ("w" dape-watch-dwim "Watch variable"))
 
-(defhydra hydra-kirigami (:color pink :foreign-keys run)
-  "Kirigami"
-  ("q" nil "Exit" :column "Quit" :color blue)
-  ("a" kirigami-toggle-fold "Toggle fold" :column "Kirigami")
-  ("r" kirigami-open-folds "Open all folds")
-  ("m" kirigami-close-folds "Close all folds"))
-
-(defhydra hydra-avy (:color blue)
-  "Avy"
-  ("q" nil "Exit" :column "Quit" :color blue)
-  ("w" avy-goto-word-1 "Go to word" :column "Avy")
-  ("l" avy-goto-line "Go to line")
-  ("c" avy-goto-char "Go to char"))
-
-(defhydra hydra-consult (:color blue)
-  "Consult"
-  ("q" nil "Exit" :column "Quit")
-  ("g" consult-ripgrep "Ripgrep" :column "Consult")
-  ("f" consult-find "Find files")
-  ("b" consult-buffer "Buffers")
-  ("l" consult-focus-lines "Lines")
-  ("d" consult-imenu "Definitions")
-  ("o" consult-outline "Outline"))
-
-(defhydra hydra-surround (:color blue)
-  "Surround"
-  ("q" nil "Exit" :column "Quit")
-  ("i" surround-insert "Insert pair" :column "Surround")
-  ("y" surround-kill "Kill in pair")
-  ("c" surround-change "Change pair")
-  ("d" surround-delete "Delete pair"))
 
 (use-package multiple-cursors
   :ensure t
   :bind (("<f1>" . mc/mark-next-like-this)))
 
-;; (use-package which-key
-;;   :diminish
-;;   :ensure nil
-;;   :commands which-key-mode
-;;   :hook (after-init . which-key-mode)
-;;   :custom
-;;   (which-key-idle-delay 1.5)
-;;   (which-key-idle-secondary-delay 0.25)
-;;   (which-key-add-column-padding 1)
-;;   (which-key-max-description-length 40))
+(use-package which-key
+  :diminish
+  :ensure nil
+  :commands which-key-mode
+  :hook (elpaca-after-init . which-key-mode)
+  :custom
+  (which-key-idle-delay 1.5)
+  (which-key-idle-secondary-delay 0.25)
+  (which-key-add-column-padding 1)
+  (which-key-max-description-length 40))
 
 (use-package ace-window
   :ensure t
   :bind (("M-o" . ace-window)))
+
+;; (use-package reader
+;;   :ensure (:type git :host codeberg :repo "MonadicSheep/emacs-reader"
+;;      		         :files ("*.el" "render-core.dylib")
+;;      		         :pre-build ("make" "all")))
+
+(use-package org-fragtog
+  :ensure t
+  :config
+  (add-hook 'org-mode-hook 'org-fragtog-mode))
+
+(use-package eat
+  :ensure (:type git
+  :host codeberg
+  :repo "akib/emacs-eat"
+  :files ("*.el" ("term" "term/*.el") "*.texi"
+          "*.ti" ("terminfo/e" "terminfo/e/*")
+          ("terminfo/65" "terminfo/65/*")
+          ("integration" "integration/*")
+          (:exclude ".dir-locals.el" "*-tests.el"))))
+
+(use-package yasnippet-capf
+  :after cape
+  :ensure t)
+
+(use-package yasnippet-snippets
+  :ensure t)
+
+(setq major-mode-remap-alist
+      '((bash-mode . bash-ts-mode)
+        (c-mode . c-ts-mode)
+        (c++-mode . c++-ts-mode)
+        (cmake-mode . cmake-ts-mode)
+        (css-mode . css-ts-mode)
+        (go-mode . go-ts-mode)
+        (js-mode . js-ts-mode)
+        (json-mode . json-ts-mode)
+        (python-mode . python-ts-mode)
+        (rust-mode . rust-ts-mode)
+        (typescript-mode . typescript-ts-mode)
+        (yaml-mode . yaml-ts-mode)))
+
+(use-package devdocs
+  :ensure t
+  :bind (("C-h D" . 'devdocs-peruse)))
