@@ -250,33 +250,6 @@
 ;; Trigger an auto-save 30 seconds of idle time.
 (setq auto-save-timeout 30)
 
-;; (use-package company
-;;   :straight (company :type git :host nil :repo "https://github.com/fogusawogus/company-mode")
-;;   ;; see company childframe frontend
-;;   ;; make sure to change company-tng in ./var/straight/build/company/company-tng.el
-;;   ;; right now dont need to do ^ bc have own custom repo with that change
-  ;; :ensure t)
-;;   :config
-;;   (add-hook 'elpaca-after-init-hook 'company-tng-mode)
-;;   (add-hook 'elpaca-after-init-hook 'global-company-mode)
-;;   (setq completion-ignore-case t)
-;;   (setq company-minimum-prefix-length 2)
-;;   (setq company-idle-delay nil)
-;;   (setq company-inhibit-inside-symbols t)
-;;   (setq company-dabbrev-other-buffers t)
-;;   (setq company-dabbrev-code-other-buffers t)
-;;   (setq company-backends '((company-dabbrev-code company-capf company-files company-yasnippet)))
-;;   (setq company-dabbrev-code-ignore-case nil)
-;;   (setq company-files-exclusions '(".git/" ".DS_Store" "makefile"))
-;;   (setq company-dabbrev-downcase nil)
-;;   (setq company-dabbrev-ignore-case t)
-;;   ;; (setq company-transformers '(delete-consecutive-dups
-;;   ;;                              company-sort-by-occurrence
-;;   ;;                              company-sort-prefer-same-case-prefix))
-;;   (define-key company-active-map (kbd "C-n") nil)
-;;   (define-key company-active-map (kbd "C-p") nil)
-;;   (setq company-tooltip-align-annotations t))
-
 (use-package corfu
   :ensure t
   :hook ((prog-mode . corfu-mode)
@@ -291,7 +264,7 @@
   (dabbrev-case-replace nil)
   ;; (dabbrev-select-buffers-function #'projectile-project-buffers)
   (completion-ignore-case t)
-  (corfu-auto nil)
+  (corfu-auto t)
   (corfu-auto-delay 0)
   ;; (corfu-cycle t)
   (corfu-preselect 'prompt)
@@ -716,23 +689,10 @@
   (setq mode-line-misc-info
       (assq-delete-all 'eglot--managed-mode mode-line-misc-info)))
 
-;; (use-package elec-pair
-;;   :ensure nil
-;;   :commands (electric-pair-mode
-;;              electric-pair-local-mode
-;;              electric-pair-delete-pair)
-;;   :hook (elpaca-after-init . electric-pair-mode))
-
 (use-package prescient
   :ensure t
   :config
   (prescient-persist-mode 1))
-
-;; (use-package company-prescient
-;;   :ensure t
-;;   :config
-;;   (setq company-prescient-sort-length-enable nil)
-;;   (company-prescient-mode 1))
 
 (use-package corfu-prescient
   :ensure t
@@ -749,12 +709,6 @@
 ;;   :config
 ;;   (setq flycheck-check-syntax-automatically '(save))
 ;;   (setq flycheck-highlighting-mode nil))
-
-;; apparently new emacs json parsers are fast enough
-;; (use-package eglot-booster
-;;   :straight (eglot-booster :type git :host nil :repo "https://github.com/jdtsmith/eglot-booster")
-;;   :after eglot
-;;   :config (eglot-booster-mode))
 
 ;; (use-package flycheck-eglot
 ;;   :ensure t
@@ -783,54 +737,6 @@
   (vertico-prescient-enable-filtering nil)
   :config
   (vertico-prescient-mode 1))
-
-(use-package elfeed
-  :ensure t)
-
-(setq elfeed-feeds
-      '("https://nesslabs.com/feed"
-        "https://feeds.feedburner.com/scotthyoung/HAHx"
-        "https://feeds.feedburner.com/bigthink/main"
-        "http://steveblank.com/feed/"
-        "http://ben-evans.com/benedictevans?format=rss"
-        "https://lethain.com/feeds/"
-        "https://hnrss.org/launches"
-        "https://blog.pragmaticengineer.com/rss/"
-        "https://medium.com/feed/paypal-engineering"
-        "http://engineering.grab.com/feed.xml"
-        "https://slack.engineering/feed"
-        "http://githubengineering.com/atom.xml"
-        "https://code.facebook.com/posts/rss"
-        "http://labs.spotify.com/feed/"
-        "https://instagram-engineering.com/feed"
-        "https://blog.cloudflare.com/rss/"
-        "https://medium.com/feed/airbnb-engineering"
-        "https://dropbox.tech/feed"
-        "https://browser.engineering/rss.xml"
-        "https://engineering.atspotify.com/feed/"
-        "https://engineering.fb.com/feed/"
-        "https://jvns.ca/atom.xml"
-        "https://sophiebits.com/atom.xml"
-        "https://amasad.me/rss"
-        "https://developer.nvidia.com/blog/feed"
-        "https://blog.ml.cmu.edu/feed/"
-        "http://news.mit.edu/rss/topic/artificial-intelligence2"
-        "http://bair.berkeley.edu/blog/feed.xml"
-        "https://thegradient.pub/rss/"
-        "http://googleresearch.blogspot.com/atom.xml"
-        "https://pytorch.org/feed"
-        "https://interaction-design.org/rss/site_news.xml"
-        "https://news.mit.edu/rss/topic/science-technology-and-society"
-        "https://news.mit.edu/rss/research"
-        ("https://news.illinois.edu/feed/" uiuc)
-        "https://xkcd.com/rss.xml"
-        "https://www.pff.com/feed/teams/6"
-        ("https://feeds.npr.org/1001/rss.xml")))
-
-(use-package meson-mode
-  :ensure t)
-
-(setq eglot-booster-io-only t)
 
 (use-package odin-mode
   :ensure (:type git :host nil :repo "https://github.com/mattt-b/odin-mode"))
@@ -909,8 +815,6 @@
          ;; ("C-c f" . hydra-consult/body)
          ;; ("C-c s" . hydra-surround/body)))
 
-
-
 (use-package multiple-cursors
   :ensure t
   :bind (("<f1>" . mc/mark-next-like-this)))
@@ -929,11 +833,6 @@
 (use-package ace-window
   :ensure t
   :bind (("M-o" . ace-window)))
-
-;; (use-package reader
-;;   :ensure (:type git :host codeberg :repo "MonadicSheep/emacs-reader"
-;;      		         :files ("*.el" "render-core.dylib")
-;;      		         :pre-build ("make" "all")))
 
 (use-package org-fragtog
   :ensure t
@@ -970,7 +869,3 @@
         (rust-mode . rust-ts-mode)
         (typescript-mode . typescript-ts-mode)
         (yaml-mode . yaml-ts-mode)))
-
-(use-package devdocs
-  :ensure t
-  :bind (("C-h D" . 'devdocs-peruse)))
